@@ -66,3 +66,24 @@ def credit(inputs, distances, errors, *, feedback, decay=0.8):
         adjoint = error[t] * psi[t] + (decay + feedback * psi[t]) * adjoint
         reference += adjoint * x[t]
     return local, reference
+
+
+def stability(threshold, decay):
+    """Require a positive threshold and contractive nonnegative leak."""
+    array([threshold, decay])
+    flags = []
+    if threshold <= 0:
+        flags.append("invalid_threshold")
+    if not 0 <= decay < 1:
+        flags.append("unstable_decay")
+    return dict(threshold=float(threshold), decay=float(decay)), flags
+
+
+def aliasing(spikes, stride):
+    """Fraction of events missed by point sampling from phase zero."""
+    health(spikes)
+    if not isinstance(stride, int) or stride < 1:
+        raise ValueError("stride must be a positive integer")
+    z = np.asarray(spikes)
+    lost = 1 - float(z[::stride].sum() / z.sum()) if z.any() else 0.0
+    return dict(stride=stride, missed_fraction=lost), ["aliasing"] if lost >= 0.5 else []

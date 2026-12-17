@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite the software version used in your experiments."
+title: snn-failure-atlas
+type: software
+authors:
+  - family-names: Yavuz
+    given-names: Hasan Mert
+version: 0.1.0
+license: MIT

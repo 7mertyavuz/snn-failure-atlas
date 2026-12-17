@@ -1,0 +1,1 @@
+"""Synthetic SNN diagnostics."""

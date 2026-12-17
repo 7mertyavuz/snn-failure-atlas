@@ -29,3 +29,40 @@ def gradients(values):
     if rms > 100:
         flags.append("exploding")
     return {"gradient_rms": rms}, flags
+
+
+def alignment(local, reference):
+    a, b = array(local), array(reference)
+    if a.shape != b.shape:
+        raise ValueError("gradient shapes must match")
+    vectors = []
+    for g in (a, b):
+        scale = np.max(np.abs(g))
+        if scale == 0:
+            return {}, ["undefined_alignment"]
+        flat = (g / scale).ravel()
+        vectors.append(flat / np.linalg.norm(flat))
+    cosine = float(np.clip(np.dot(*vectors), -1, 1))
+    return {"cosine": cosine}, ["divergence"] if cosine < 0.5 else []
+
+
+def credit(inputs, distances, errors, *, feedback, decay=0.8):
+    """One recurrent cell, detached reset, instantaneous output learning signal.
+
+    feedback is the recurrent spike weight. The local eligibility omits the
+    recurrent spike path, while reverse mode includes it in the adjoint.
+    """
+    x = array(inputs, 2)
+    psi, error = surrogate(array(distances, 1)), array(errors, 1)
+    if len(x) != len(psi) or len(x) != len(error):
+        raise ValueError("time axes must match")
+    array([feedback, decay])
+    local, reference = np.zeros((2, x.shape[1]))
+    eligibility = adjoint = 0.0
+    for t in range(len(x)):
+        eligibility = decay * eligibility + x[t]
+        local += error[t] * psi[t] * eligibility
+    for t in reversed(range(len(x))):
+        adjoint = error[t] * psi[t] + (decay + feedback * psi[t]) * adjoint
+        reference += adjoint * x[t]
+    return local, reference
